@@ -36,7 +36,6 @@
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
-  #yt, #yt iframe { position: fixed; left: 0; top: 0; width: 200px; height: 200px; opacity: 0; pointer-events: none; z-index: -1; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 
   .scrim {
@@ -124,7 +123,6 @@
 <body>
 <canvas id="scene" aria-label="Космическа сцена със Звездата на смъртта и коледна елха от светлини"></canvas>
 <div class="scrim"></div>
-<div id="yt" aria-hidden="true"></div>
 
 <button class="icon" id="sound" type="button" aria-pressed="true">Звук: вкл.</button>
 <button class="icon left" id="replay" type="button" hidden>Пусни отново</button>
@@ -363,22 +361,14 @@
     }
   }
 
-  /* ---------- Background music: the YouTube video, played through YouTube's own embedded player ---------- */
-  const MUSIC_ID = '66M8NwkRmew';
-  let ytp = null, ytReady = false, musicPlaying = false;
-  window.onYouTubeIframeAPIReady = () => {
-    ytp = new YT.Player('yt', {
-      width: 200, height: 200, videoId: MUSIC_ID,
-      playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: MUSIC_ID, playsinline: 1, rel: 0, disablekb: 1 },
-      events: {
-        onReady: () => { ytReady = true; },
-        onStateChange: e => { musicPlaying = e.data === 1; }
-      }
-    });
-  };
-  { const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true; document.head.appendChild(sc); }
-  function startMusic() { if (soundOn && ytReady) { try { ytp.setVolume(70); ytp.playVideo(); } catch (e) { /* player not available */ } } }
-  function stopMusic() { if (ytReady) { try { ytp.pauseVideo(); } catch (e) { /* ignore */ } } }
+  /* ---------- Background music: music.mp3 next to this page, looped ---------- */
+  const music = new Audio('music.mp3');
+  music.loop = true; music.preload = 'auto'; music.volume = 0.7;
+  let musicPlaying = false;
+  music.addEventListener('playing', () => { musicPlaying = true; });
+  music.addEventListener('pause', () => { musicPlaying = false; });
+  function startMusic() { if (soundOn) music.play().catch(() => { /* blocked or missing: the bells play instead */ }); }
+  function stopMusic() { music.pause(); }
 
   $('sound').addEventListener('click', () => {
     soundOn = !soundOn;
