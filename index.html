@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Коледна изненада от далечна галактика</title>
+<meta name="description" content="Докосни Звездата на смъртта и виж коледната си изненада.">
+<meta property="og:title" content="Имаш коледна изненада от далечна галактика">
+<meta property="og:description" content="Докосни Звездата на смъртта и виж какво ще стане.">
+<meta name="theme-color" content="#04050c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Layout: full-screen space scene on canvas; one text panel anchored bottom (bottom-left on wide screens). */
+    color-scheme: dark;
+    --space: #04050c;
+    --crawl: #ffd84a;        /* headline yellow */
+    --ice: #dbe9ff;          /* body text */
+    --ice-dim: #8fa3c7;
+    --laser: #62ff7a;        /* superlaser green */
+    --panel: rgba(6, 10, 22, .72);
+    --line: rgba(160, 190, 255, .28);
+    --display: "Unbounded", "Arial Black", Impact, sans-serif;   /* wide, heavy caps in the spirit of the saga logo, with Cyrillic */
+    --red: #ff2a2a;
+    --body: "Exo 2", "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--space);
+    color: var(--ice);
+    font-family: var(--body);
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+
+  .scrim {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 46%;
+    background: linear-gradient(to top, rgba(2, 3, 9, .85) 0%, rgba(2, 3, 9, .45) 50%, transparent 100%);
+    pointer-events: none;
+  }
+  .ui {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    text-align: center;
+    pointer-events: none;
+  }
+  .ui > * { pointer-events: auto; max-width: 30rem; }
+  @media (min-aspect-ratio: 11/10) {
+    .ui { align-items: flex-start; text-align: left; padding-left: clamp(24px, 6vw, 96px); padding-bottom: clamp(28px, 7vh, 72px); }
+  }
+
+  .eyebrow { margin: 0; color: #6fd3ff; font-size: .95rem; letter-spacing: .04em; }
+  h1, h2 {
+    margin: 0; font-family: var(--display); font-weight: 900; color: #fff;
+    text-transform: uppercase; letter-spacing: .03em;
+    text-wrap: balance; line-height: 1.15;
+    text-shadow: 0 0 18px rgba(255, 42, 42, .55), 0 2px 0 rgba(0, 0, 0, .6);
+  }
+  h1 { font-size: clamp(1.05rem, 4.4vw, 1.8rem); }
+  h2 { font-size: clamp(1.4rem, 6.6vw, 3rem); }
+  .wish {
+    margin: 0; font-family: var(--display); font-weight: 900; color: var(--red);
+    text-transform: uppercase; letter-spacing: .03em; text-wrap: balance;
+    font-size: clamp(.95rem, 4.3vw, 1.7rem); line-height: 1.25;
+    text-shadow: 0 0 16px rgba(255, 42, 42, .5), 0 2px 0 rgba(0, 0, 0, .7);
+  }
+  .ch { opacity: 0; transition: opacity .18s ease; }
+  .ch.on { opacity: 1; }
+  .sign { transition: opacity .6s ease; }
+  .sign { transition: opacity .6s ease; }
+  .sign { margin: 0; color: var(--ice-dim); font-size: 1.05rem; }
+  .sign b { color: #fff; font-family: var(--display); font-weight: 700; font-size: 1.2rem; margin-left: 4px; text-transform: uppercase; }
+
+  button, input { font: inherit; }
+  .btn {
+    border: 1px solid var(--laser); color: #04110a; background: var(--laser);
+    padding: 12px 20px; border-radius: 999px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 0 24px rgba(98, 255, 122, .35);
+  }
+  .btn.ghost { background: transparent; color: var(--ice); border-color: var(--line); box-shadow: none; padding: 9px 14px; font-size: .9rem; }
+  .btn:focus-visible, input:focus-visible, .icon:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .pulse { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 40px rgba(98, 255, 122, .75); transform: scale(1.03); } }
+
+  .send {
+    width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px; text-align: left;
+    backdrop-filter: blur(6px);
+  }
+  .send label { font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row input {
+    flex: 1 1 7rem; min-width: 0; padding: 12px 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--ice);
+  }
+  .link { margin: 0; font-size: .8rem; color: var(--ice-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: all; }
+  .icon.left { right: auto; left: 12px; }
+  .status { margin: 0; font-size: .9rem; color: var(--laser); min-height: 1.2em; }
+
+  .icon {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ice);
+    border-radius: 999px; padding: 8px 14px; font-size: .85rem; cursor: pointer;
+  }
+
+  .stage { display: flex; flex-direction: column; align-items: inherit; gap: 14px; transition: opacity .8s ease, transform .8s ease; }
+  .stage[hidden] { display: none; }
+  .stage.out { opacity: 0; transform: translateY(12px); }
+  @media (prefers-reduced-motion: reduce) {
+    .pulse { animation: none; }
+    .stage { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Космическа сцена със Звездата на смъртта и коледна елха от светлини"></canvas>
+<div class="scrim"></div>
+
+<button class="icon" id="sound" type="button" aria-pressed="true">Звук: вкл.</button>
+<button class="icon left" id="replay" type="button" hidden>Пусни отново</button>
+
+<main class="ui">
+  <section class="stage" id="intro">
+    <p class="eyebrow">В една далечна, далечна галактика…</p>
+    <h1 id="intro-title">Имаш коледна изненада</h1>
+    <button class="btn pulse" id="fire" type="button">Докосни Звездата на смъртта</button>
+  </section>
+
+  <section class="stage out" id="greet" hidden>
+    <h2 id="line1">Весела Коледа!</h2>
+    <p class="wish" id="line2">Нека Силата бъде с теб!</p>
+    <p class="sign" id="sign">от: <b id="sign-name"></b></p>
+  </section>
+
+  <section class="stage out" id="share" hidden>
+    <form class="send" id="send-form">
+      <label for="your-name">Изпрати я от твоето име</label>
+      <div class="row">
+        <input id="your-name" name="your-name" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="send" placeholder="Твоето име" required>
+        <button class="btn" type="submit">Изпрати</button>
+      </div>
+      <p class="link" id="link" hidden></p>
+      <div class="row" id="link-actions" hidden>
+        <button class="btn ghost" id="native-share" type="button" hidden>Сподели пак</button>
+        <button class="btn ghost" id="copy" type="button">Копирай линка</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Name from the link: ?n=Ники (or #Ники) ---------- */
+  const DEFAULT_SENDER = 'Слави';
+  let sender = '';
+  try {
+    sender = new URLSearchParams(location.search).get('n') || decodeURIComponent(location.hash.slice(1)) || '';
+  } catch (e) { sender = ''; }
+  sender = sender.replace(/[<>]/g, '').trim().slice(0, 40) || DEFAULT_SENDER;
+
+  const $ = id => document.getElementById(id);
+  $('intro-title').textContent = sender + ' има коледна изненада за теб';
+  $('sign-name').textContent = sender;
+  document.title = sender + ' има коледна изненада за теб';
+
+  /* ---------- Canvas + camera ---------- */
+  const canvas = $('scene');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, f = 500, cy = 0, dpr = 1;
+  const cam = { z: 0, yaw: 0, pitch: 0 };
+  const station = { x: 0, y: 0, z: 45, R: 9 };
+  const tree = { x: 0, y: -6, z: 30, h: 11, r: 3.8 };
+  const pointer = { x: 0, y: 0 };
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+  const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  function proj(x, y, z) {
+    z -= cam.z;
+    const cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
+    const X = x * cs - z * sn, Z = x * sn + z * cs;
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const Y = y * cp - Z * sp, Z2 = y * sp + Z * cp;
+    if (Z2 < 0.5) return null;
+    const s = f / Z2;
+    return { x: W / 2 + X * s, y: cy - Y * s, s };
+  }
+
+  /* ---------- Battle station sprite (rendered once, per pixel) ---------- */
+  const DISH = (() => { const v = [0.52, 0.30, 0.80], l = Math.hypot(...v); return v.map(c => c / l); })();
+  const DISH_R = 0.40;
+  function makeStation(S) {
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const x = c.getContext('2d'), img = x.createImageData(S, S), d = img.data;
+    const L = (() => { const v = [0.5, 0.55, 0.67], l = Math.hypot(...v); return v.map(q => q / l); })();
+    const BAND = 0.105, tz = 0.2, tx = -0.25;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const nx = (px + 0.5) / S * 2 - 1, ny = 1 - (py + 0.5) / S * 2, r2 = nx * nx + ny * ny;
+      if (r2 > 1) continue;
+      const nz = Math.sqrt(1 - r2);
+      // tilt into object space so the trench is not perfectly horizontal
+      let ox = nx * Math.cos(tz) - ny * Math.sin(tz), oy = nx * Math.sin(tz) + ny * Math.cos(tz), oz = nz;
+      const oy2 = oy * Math.cos(tx) - oz * Math.sin(tx), oz2 = oy * Math.sin(tx) + oz * Math.cos(tx);
+      const lat = Math.asin(clamp(oy2, -1, 1)), lon = Math.atan2(ox, oz2);
+      const bu = (lat + Math.PI / 2) / BAND, band = Math.floor(bu), fb = bu - band;
+      const cols = Math.max(4, Math.round(Math.cos((band + 0.5) * BAND - Math.PI / 2) * 46));
+      const cu = (lon + Math.PI) / (2 * Math.PI) * cols, cell = Math.floor(cu), fc = cu - cell;
+      let shade = 0.60 + (hash(band, cell) - 0.5) * 0.16 + (hash(band * 7 + 3, Math.floor(cu * 3)) - 0.5) * 0.06;
+      if (fb < 0.07 || fc < 0.035) shade *= 0.72;
+      if (Math.abs(lat) < 0.024) shade *= 0.32;               // equatorial trench
+      let mx = nx, my = ny, mz = nz;
+      const nd = nx * DISH[0] + ny * DISH[1] + nz * DISH[2];
+      const a = Math.acos(clamp(nd, -1, 1));
+      if (a < DISH_R) {                                         // concave dish: mirror the normal about its axis
+        mx = 2 * DISH[0] * nd - nx; my = 2 * DISH[1] * nd - ny; mz = 2 * DISH[2] * nd - nz;
+        shade = 0.58;
+        if ((a / DISH_R * 5) % 1 < 0.09) shade *= 0.78;
+        if (a < 0.04) shade = 0.22;
+      } else if (a < DISH_R + 0.022) shade *= 1.3;              // rim
+      const lam = Math.max(0, mx * L[0] + my * L[1] + mz * L[2]);
+      let v = shade * (0.05 + 0.95 * Math.pow(lam, 0.9)) * (0.72 + 0.28 * nz);
+      let r = v * 232, g = v * 238, b = v * 250;
+      if (a >= DISH_R && hash(Math.floor(lat * 95), Math.floor(lon * 95 * Math.cos(lat))) > 0.982) {
+        const k = 0.25 + (1 - lam) * 0.75;                      // window lights, strongest on the night side
+        r += 255 * k; g += 225 * k; b += 160 * k;
+      }
+      const i = (py * S + px) * 4;
+      d[i] = r; d[i + 1] = g; d[i + 2] = b;
+      d[i + 3] = 255 * clamp((1 - Math.sqrt(r2)) * S / 2, 0, 1);
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+  const stationSprite = makeStation(560);
+
+  /* ---------- Glow sprites ---------- */
+  function glow(rgb) {
+    const c = document.createElement('canvas'); c.width = c.height = 48;
+    const x = c.getContext('2d'), g = x.createRadialGradient(24, 24, 0, 24, 24, 24);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.18, `rgba(${rgb},.95)`);
+    g.addColorStop(0.5, `rgba(${rgb},.28)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 48, 48);
+    return c;
+  }
+  const G = {
+    dust: glow('120,140,180'), leaf: glow('40,220,120'), leaf2: glow('30,170,150'),
+    warm: glow('255,214,120'), red: glow('255,70,70'), blue: glow('90,160,255'),
+    gold: glow('255,190,40'), green: glow('98,255,122'), white: glow('235,245,255')
+  };
+
+  /* ---------- Tree particles ---------- */
+  const parts = [];
+  function addPart(kind, t, ang, radK, sprite, size) {
+    const sa = Math.random() * Math.PI * 2, sr = 6 + Math.random() * 13;
+    parts.push({
+      kind, t, ang, radK, sprite, size,
+      sx: Math.cos(sa) * sr * 1.5, sy: (Math.random() - 0.35) * 16, sz: Math.sin(sa) * sr,
+      ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.6
+    });
+  }
+  for (let i = 0; i < 520; i++) {
+    const t = Math.pow(Math.random(), 0.62);
+    addPart(0, t, Math.random() * 6.283, 0.55 + Math.random() * 0.5, Math.random() < 0.6 ? G.leaf : G.leaf2, 0.14 + Math.random() * 0.1);
+  }
+  for (let i = 0; i < 270; i++) {
+    const t = 0.04 + 0.96 * (i / 270), strand = i % 3;
+    addPart(1, t, t * 7 * Math.PI + strand * 2.094, 1.04, i % 5 === 0 ? G.white : G.warm, 0.2 + Math.random() * 0.08);
+  }
+  for (let i = 0; i < 64; i++) {
+    const t = 0.1 + 0.9 * Math.random();
+    addPart(2, t, Math.random() * 6.283, 1.0, [G.red, G.blue, G.gold][i % 3], 0.42 + Math.random() * 0.14);
+  }
+
+  /* ---------- Stars, snow, ships ---------- */
+  const stars = Array.from({ length: 420 }, () => ({
+    x: Math.random(), y: Math.random(), d: 0.2 + Math.random() * 0.8, s: Math.random() < 0.08 ? 1.8 : 0.6 + Math.random() * 0.8,
+    ph: Math.random() * 6.28, sp: 0.5 + Math.random() * 2
+  }));
+  const snow = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 1.8, v: 0.02 + Math.random() * 0.04, ph: Math.random() * 6.28 }));
+  const ships = [{ o: 0, dx: 0, dy: 0 }, { o: 0.07, dx: -4, dy: 2.2 }, { o: 0.12, dx: 3.5, dy: 3 }];
+
+  let bg = null;
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    f = Math.sqrt(W * H) * 0.75; cy = H * (W / H < 0.9 ? 0.34 : 0.45);   // on phones the scene sits higher, above the text
+    const ax = clamp(W / H, 0.5, 1.8) - 0.5;
+    station.x = -7 - 8 * ax; station.y = 18 - 5 * ax;
+    tree.x = 2 + 7 * ax;
+    // static nebula backdrop
+    bg = document.createElement('canvas'); bg.width = Math.max(2, Math.round(W / 2)); bg.height = Math.max(2, Math.round(H / 2));
+    const x = bg.getContext('2d'), w = bg.width, h = bg.height;
+    x.fillStyle = '#04050c'; x.fillRect(0, 0, w, h);
+    const blob = (px, py, r, col) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); };
+    blob(w * 0.78, h * 0.28, Math.max(w, h) * 0.6, 'rgba(34,58,140,.34)');
+    blob(w * 0.2, h * 0.62, Math.max(w, h) * 0.5, 'rgba(90,30,110,.22)');
+    blob(w * 0.6, h * 0.75, Math.max(w, h) * 0.45, 'rgba(10,90,110,.2)');
+  }
+  addEventListener('resize', layout); layout();
+
+  /* ---------- Sound (synthesised, starts on the click) ---------- */
+  let ac = null, soundOn = true, master = null;
+  function audio() {
+    if (!soundOn) return null;
+    try {
+      if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); }
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  }
+  function tone(type, f0, f1, t0, dur, vol) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.08, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function playSequence() {
+    if (!audio()) return;
+    const t = ac.currentTime;
+    tone('sine', 180, 900, t + 0.2, 0.7, 0.12);                 // the station lets them out
+    tone('sawtooth', 60, 130, t + LAND, 0.5, 0.2);             // sabers ignite
+    tone('sawtooth', 70, 150, t + LAND + 0.15, 0.5, 0.16);
+    tone('sawtooth', 92, 88, t + LAND + 0.4, 3.2, 0.05);       // hum
+    tone('square', 1900, 280, t + CLASH, 0.28, 0.2);           // clash
+    tone('sawtooth', 900, 110, t + CLASH, 0.45, 0.2);
+    tone('sine', 500, 1700, t + STAR_AT, 1.3, 0.1);            // the star flies
+    tone('sine', 1568, 1568, t + STAR_LAND, 1.4, 0.22);
+    tone('sine', 2093, 2093, t + STAR_LAND + 0.08, 1.2, 0.12);
+    // bells: Jingle Bells (public domain)
+    const E = 659.25, Gn = 783.99, C = 523.25, D = 587.33, q = 0.26;
+    const notes = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [Gn, 1], [C, 1.5], [D, 0.5], [E, 4]];
+    let at = t + STAR_LAND + 0.6;
+    for (const [fr, len] of notes) {
+      tone('sine', fr, fr, at, Math.max(0.5, len * q * 1.6), 0.22);
+      tone('triangle', fr * 2, fr * 2, at, 0.35, 0.07);
+      at += len * q;
+    }
+  }
+  $('sound').addEventListener('click', () => {
+    soundOn = !soundOn;
+    $('sound').textContent = soundOn ? 'Звук: вкл.' : 'Звук: изкл.';
+    $('sound').setAttribute('aria-pressed', String(soundOn));
+    if (master) master.gain.value = soundOn ? 0.5 : 0;
+  });
+
+  /* ---------- Sequence ---------- */
+  let fireAt = -1;            // seconds (scene clock) when the laser was triggered
+  let now = 0;
+  const timers = [];
+  function show(el) { el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('out'))); }
+  // Timeline, in seconds after the touch
+  const LAND = 2.6, CROSS0 = 3.1, CLASH = 3.9, GROW = 4.0, STAR_AT = 6.0, STAR_LAND = 7.4;
+  const LINES = { line1: 'Весела Коледа!', line2: 'Нека Силата бъде с теб!' };
+  function prepLine(id) {                                   // one span per letter, so the text can be written out
+    const el = $(id); el.textContent = '';
+    for (const c of LINES[id]) { const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = c; el.appendChild(sp); }
+  }
+  function writeLine(id, at, step) {
+    [...$(id).children].forEach((sp, i) => timers.push(setTimeout(() => sp.classList.add('on'), at + i * step)));
+    return at + $(id).children.length * step;
+  }
+  function ignite() {
+    if (fireAt >= 0) return;
+    fireAt = now;
+    playSequence();
+    prepLine('line1'); prepLine('line2'); $('sign').style.opacity = 0;
+    $('intro').classList.add('out');
+    const t0 = STAR_LAND * 1000 + 300;
+    timers.push(setTimeout(() => { $('intro').hidden = true; show($('greet')); }, t0 - 250));
+    const t1 = writeLine('line1', t0, reduceMotion ? 0 : 85);
+    const t2 = writeLine('line2', t1 + 250, reduceMotion ? 0 : 65);
+    timers.push(setTimeout(() => { $('sign').style.opacity = 1; }, t2 + 200));
+    timers.push(setTimeout(() => { show($('share')); $('replay').hidden = false; }, t2 + 900));
+  }
+  function replay() {
+    timers.splice(0).forEach(clearTimeout);
+    fireAt = -1; $('replay').hidden = true;
+    for (const id of ['greet', 'share']) { $(id).classList.add('out'); $(id).hidden = true; }
+    $('intro').hidden = false; $('intro').classList.remove('out');
+  }
+  $('fire').addEventListener('click', ignite);
+  $('replay').addEventListener('click', replay);
+
+  let stationScreen = { x: 0, y: 0, r: 0 };
+  const overStation = e => Math.hypot(e.clientX - stationScreen.x, e.clientY - stationScreen.y) < stationScreen.r * 1.25;
+  canvas.addEventListener('pointerdown', e => { if (overStation(e)) ignite(); });
+  canvas.addEventListener('pointermove', e => {
+    pointer.x = e.clientX / W - 0.5; pointer.y = e.clientY / H - 0.5;
+    canvas.style.cursor = fireAt < 0 && overStation(e) ? 'pointer' : 'default';
+  });
+
+  /* ---------- Share link ---------- */
+  let shareUrl = '', shareName = '';
+  const shareData = () => ({ title: shareName + ' има коледна изненада за теб', text: shareName + ' има коледна изненада за теб 🎄', url: shareUrl });
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(shareUrl); $('status').textContent = 'Линкът е копиран. Постави го в чат и го изпрати.'; }
+    catch (e) { $('status').textContent = 'Копирането не успя. Задръж върху линка и го копирай.'; }
+  }
+  async function shareLink() {
+    try { await navigator.share(shareData()); $('status').textContent = 'Готово.'; }
+    catch (e) { if (e && e.name !== 'AbortError') copyLink(); }
+  }
+  $('send-form').addEventListener('submit', e => {
+    e.preventDefault();
+    shareName = $('your-name').value.replace(/[<>]/g, '').trim().slice(0, 40);
+    if (!shareName) { $('status').textContent = 'Напиши името си, за да я изпратиш.'; return; }
+    shareUrl = location.href.split(/[?#]/)[0] + '?n=' + encodeURIComponent(shareName);
+    $('link').textContent = shareUrl; $('link').hidden = false;
+    $('link-actions').hidden = false;
+    $('native-share').hidden = !navigator.share;
+    $('your-name').blur();
+    if (navigator.share) shareLink(); else copyLink();      // on a phone this opens the share sheet straight away
+  });
+  $('copy').addEventListener('click', copyLink);
+  $('native-share').addEventListener('click', shareLink);
+
+  /* ---------- Drawing helpers ---------- */
+  function sprite(img, x, y, r, a) {
+    if (a <= 0.003 || r <= 0.2) return;
+    ctx.globalAlpha = a > 1 ? 1 : a;
+    ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+  }
+  function beam(x0, y0, x1, y1, w, a) {
+    ctx.lineCap = 'round';
+    for (const [k, col] of [[3.2, 'rgba(60,255,110,.12)'], [1.8, 'rgba(98,255,122,.35)'], [0.8, 'rgba(170,255,190,.8)'], [0.3, 'rgba(255,255,255,.95)']]) {
+      ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.6, w * k);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+  }
+  function fighter(x, y, s) {
+    ctx.fillStyle = '#1b2030'; ctx.strokeStyle = '#8e9ab5'; ctx.lineWidth = Math.max(0.6, s * 0.08);
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x + side * s, y - s * 1.1); ctx.lineTo(x + side * s * 1.18, y); ctx.lineTo(x + side * s, y + s * 1.1);
+      ctx.lineTo(x + side * s * 0.9, y + s * 1.1); ctx.lineTo(x + side * s * 0.9, y - s * 1.1); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(x - s * 0.9, y); ctx.lineTo(x + s * 0.9, y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, s * 0.36, 0, 6.283); ctx.fill(); ctx.stroke();
+  }
+
+  function saber(x, y, ang, len, w, rgb) {
+    const x1 = x + Math.cos(ang) * len, y1 = y + Math.sin(ang) * len;
+    ctx.lineCap = 'round';
+    for (const [k, col] of [[4.5, `rgba(${rgb},.14)`], [2.4, `rgba(${rgb},.45)`], [1.1, `rgba(${rgb},.9)`], [0.5, 'rgba(255,255,255,.95)']]) {
+      ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, w * k);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+  }
+  function star5(x, y, r, rot) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = rot + i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r;
+      ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  // Figures are drawn in "world units": feet at (0,0), about 3.3 units tall, facing +x.
+  function drawVader() {
+    ctx.fillStyle = '#07080d'; ctx.strokeStyle = '#3b4358'; ctx.lineWidth = 0.05;
+    ctx.beginPath(); ctx.moveTo(-0.5, -2.6); ctx.lineTo(0.35, -2.6); ctx.lineTo(0.55, 0); ctx.lineTo(-1.15, 0); ctx.closePath(); ctx.fill(); ctx.stroke();   // cape
+    ctx.fillStyle = '#14161f';
+    ctx.fillRect(-0.34, -1.3, 0.3, 1.3); ctx.fillRect(0.06, -1.3, 0.3, 1.3);                     // legs
+    ctx.fillRect(-0.42, -2.55, 0.86, 1.35);                                                       // torso
+    ctx.strokeRect(-0.42, -2.55, 0.86, 1.35);
+    ctx.fillStyle = '#2a2f3d'; ctx.fillRect(-0.42, -1.4, 0.86, 0.14);                             // belt
+    ctx.fillStyle = '#30364a'; ctx.fillRect(-0.05, -2.25, 0.36, 0.26);                            // chest panel
+    ctx.fillStyle = '#ff4136'; ctx.fillRect(0.0, -2.2, 0.08, 0.08);
+    ctx.fillStyle = '#3ddc6b'; ctx.fillRect(0.11, -2.2, 0.08, 0.08);
+    ctx.fillStyle = '#4aa3ff'; ctx.fillRect(0.0, -2.09, 0.19, 0.06);
+    ctx.fillStyle = '#0b0c13';                                                                    // helmet
+    ctx.beginPath(); ctx.moveTo(-0.6, -2.5); ctx.lineTo(-0.44, -3.0); ctx.arc(0, -3.0, 0.44, Math.PI, 0); ctx.lineTo(0.5, -2.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1b1e2a'; ctx.beginPath(); ctx.moveTo(0.05, -2.95); ctx.lineTo(0.46, -2.95); ctx.lineTo(0.42, -2.55); ctx.lineTo(0.12, -2.55); ctx.closePath(); ctx.fill();   // mask
+    ctx.fillStyle = '#596277'; ctx.beginPath(); ctx.ellipse(0.2, -2.86, 0.09, 0.07, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0.39, -2.86, 0.06, 0.07, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0.22, -2.72); ctx.lineTo(0.4, -2.72); ctx.lineTo(0.31, -2.56); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#14161f'; ctx.lineWidth = 0.26; ctx.lineCap = 'round';                     // arm
+    ctx.beginPath(); ctx.moveTo(0.2, -2.3); ctx.lineTo(0.75, -1.6); ctx.stroke();
+  }
+  function drawLuke() {
+    ctx.fillStyle = '#b9a77f'; ctx.fillRect(-0.3, -1.3, 0.27, 1.0); ctx.fillRect(0.05, -1.3, 0.27, 1.0);   // trousers
+    ctx.fillStyle = '#3a2a1c'; ctx.fillRect(-0.32, -0.34, 0.31, 0.34); ctx.fillRect(0.03, -0.34, 0.36, 0.34); // boots
+    ctx.fillStyle = '#f1ead8'; ctx.strokeStyle = '#a99f85'; ctx.lineWidth = 0.04;
+    ctx.beginPath(); ctx.moveTo(-0.42, -2.5); ctx.lineTo(0.42, -2.5); ctx.lineTo(0.48, -1.15); ctx.lineTo(-0.48, -1.15); ctx.closePath(); ctx.fill(); ctx.stroke();   // tunic
+    ctx.beginPath(); ctx.moveTo(-0.1, -2.5); ctx.lineTo(0.3, -1.5); ctx.stroke();                 // wrap fold
+    ctx.fillStyle = '#6b4a2a'; ctx.fillRect(-0.46, -1.55, 0.94, 0.15);                            // belt
+    ctx.fillStyle = '#f0c9a0'; ctx.beginPath(); ctx.arc(0.02, -2.86, 0.33, 0, 6.283); ctx.fill(); // head
+    ctx.fillStyle = '#d7ae54'; ctx.beginPath(); ctx.arc(-0.02, -2.92, 0.36, Math.PI * 0.85, Math.PI * 1.95); ctx.lineTo(0.02, -2.9); ctx.closePath(); ctx.fill(); // hair
+    ctx.fillStyle = '#2b3040'; ctx.beginPath(); ctx.arc(0.2, -2.86, 0.04, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#f1ead8'; ctx.lineWidth = 0.24; ctx.lineCap = 'round';                     // arm
+    ctx.beginPath(); ctx.moveTo(0.2, -2.3); ctx.lineTo(0.75, -1.6); ctx.stroke();
+    ctx.fillStyle = '#f0c9a0'; ctx.beginPath(); ctx.arc(0.75, -1.6, 0.13, 0, 6.283); ctx.fill();
+  }
+  const heroes = [
+    { draw: drawVader, side: -1, delay: 0.25, rgb: '255,55,45', glow: 'red' },
+    { draw: drawLuke, side: 1, delay: 0.55, rgb: '70,150,255', glow: 'blue' }
+  ];
+  function heroState(h, T) {                                   // where the figure is, T seconds after the touch
+    const u = clamp((T - h.delay) / (LAND - h.delay), 0, 1), e = ease(u), arc = Math.sin(Math.PI * e);
+    const x0 = station.x + DISH[0] * station.R, y0 = station.y + DISH[1] * station.R, z0 = station.z - DISH[2] * station.R;
+    const x1 = tree.x + h.side * (tree.r + 1.0), y1 = tree.y, z1 = tree.z;
+    return { e, x: x0 + (x1 - x0) * e + h.side * arc * 2.5, y: y0 + (y1 - y0) * e + arc * 2, z: z0 + (z1 - z0) * e };
+  }
+
+  /* ---------- Frame ---------- */
+  function frame(ms) {
+    now = ms / 1000;   // wall clock, so the scene stays in step with the text and sound
+    const T = fireAt < 0 ? -1 : now - fireAt;           // time since trigger
+    const lit = T < 0 ? 0 : ease((T - GROW) / 3.2);      // how assembled / lit the tree is
+    const focus = T < 0 ? 0 : ease((T - GROW) / 5);
+
+    cam.yaw = (reduceMotion ? 0 : Math.sin(now * 0.22) * 0.018) + pointer.x * 0.03 + focus * 0.02;
+    cam.pitch = pointer.y * -0.015;
+    cam.z = focus * 4;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let shake = 0;
+    if (!reduceMotion && T > CLASH && T < CLASH + 0.35) shake = (CLASH + 0.35 - T) * 16;
+    if (shake) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(bg, -8, -8, W + 16, H + 16);
+
+    // stars
+    ctx.fillStyle = '#fff';
+    for (const s of stars) {
+      let x = (s.x * W - cam.yaw * f * s.d * 0.9) % W; if (x < 0) x += W;
+      const y = s.y * H + cam.pitch * f * s.d * 0.5;
+      ctx.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now * s.sp + s.ph)) * s.d;
+      ctx.fillRect(x, y, s.s, s.s);
+    }
+
+    // battle station
+    const sp = proj(station.x, station.y, station.z);
+    let dx = 0, dy = 0, rp = 0;
+    if (sp) {
+      rp = station.R * sp.s; stationScreen = { x: sp.x, y: sp.y, r: rp };
+      ctx.globalAlpha = 1;
+      ctx.drawImage(stationSprite, sp.x - rp, sp.y - rp, rp * 2, rp * 2);
+      dx = sp.x + DISH[0] * rp; dy = sp.y - DISH[1] * rp;            // dish centre on screen
+      if (T < 0) {
+        const k = (now * 0.6) % 1;                                    // idle "touch me" ring
+        ctx.globalAlpha = (1 - k) * 0.7; ctx.strokeStyle = '#62ff7a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, rp * (1.04 + k * 0.22), 0, 6.283); ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      const bump = (a, b) => T < a || T > b ? 0 : Math.sin(Math.PI * (T - a) / (b - a));
+      if (T < 0) sprite(G.green, dx, dy, rp * 0.16, 0.5 + 0.3 * Math.sin(now * 3));
+      else {                                                          // the dish opens: first for the duel, then for the star
+        const a = bump(0, 1.3), b = bump(STAR_AT - 0.8, STAR_AT + 0.5);
+        sprite(G.green, dx, dy, rp * 0.6 * a, a); sprite(G.gold, dx, dy, rp * 0.6 * b, b);
+        sprite(G.white, dx, dy, rp * 0.25 * Math.max(a, b), Math.max(a, b));
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // icy planet horizon
+    {
+      const R = Math.max(W, H) * 1.15, px = W * 0.5 - cam.yaw * f * 0.5, py = H + R * 0.74 + cam.pitch * f * 0.3;
+      ctx.globalAlpha = 1;
+      const halo = ctx.createRadialGradient(px, py, R * 0.98, px, py, R * 1.07);
+      halo.addColorStop(0, 'rgba(120,190,255,.5)'); halo.addColorStop(1, 'rgba(120,190,255,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(px, py, R * 1.07, 0, 6.283); ctx.fill();
+      const g = ctx.createLinearGradient(px + R * 0.12, py - R, px - R * 0.1, py - R + H * 0.55);
+      g.addColorStop(0, '#dcecff'); g.addColorStop(0.12, '#9cc0ea'); g.addColorStop(0.45, '#3b5f8f'); g.addColorStop(1, '#0c1830');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, R, 0, 6.283); ctx.fill();
+    }
+
+    // fighters fly past now and then
+    {
+      const period = 13, u0 = ((now + 4) % period) / 5.5;
+      for (const s of ships) {
+        const u = u0 - s.o; if (u <= 0 || u >= 1) continue;
+        const p = proj(-38 + 70 * u + s.dx, 9 - 12 * u + s.dy + Math.sin(u * 5 + s.o * 30) * 0.8, 75 - 62 * u);
+        if (!p) continue;
+        ctx.globalAlpha = clamp(Math.min(u, 1 - u) * 8, 0, 1);
+        fighter(p.x, p.y, 0.7 * p.s);
+      }
+    }
+
+    const tc = proj(tree.x, tree.y + tree.h * 0.45, tree.z);
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    // tree of light (scattered dust until the beam hits it)
+    const rot = now * 0.28;
+    for (const p of parts) {
+      const delay = GROW + (1 - p.t) * 0.2 + Math.abs(p.t - 0.55) * 1.4 + (p.kind === 2 ? 0.5 : 0);
+      const e = T < 0 ? 0 : easeOut((T - delay) / 1.9);
+      const rad = p.t * tree.r * p.radK, a = p.ang + rot;
+      const tx = tree.x + Math.cos(a) * rad, ty = tree.y + tree.h * (1 - p.t), tz = tree.z + Math.sin(a) * rad;
+      const drift = Math.sin(now * 0.3 * p.sp + p.ph) * 0.5;
+      const swirl = (1 - e) * 2.5, ca = Math.cos(swirl), sa = Math.sin(swirl);
+      const ox = (p.sx * ca - p.sz * sa) * (1 - e), oz = (p.sx * sa + p.sz * ca) * (1 - e);
+      const q = proj(tx + ox + drift * (1 - e), ty + (p.sy + tree.h * (p.t - 0.5)) * (1 - e), tz + oz);
+      if (!q) continue;
+      const tw = p.kind === 0 ? 0.8 : 0.6 + 0.4 * Math.sin(now * 2.2 * p.sp + p.ph);
+      if (e < 0.5) sprite(G.dust, q.x, q.y, p.size * 0.6 * q.s, 0.3 * (1 - e * 2));
+      if (e > 0.05) sprite(p.sprite, q.x, q.y, p.size * q.s, e * tw * (p.kind === 0 ? 0.55 : 1));
+    }
+
+    // Vader and Luke: fly out of the station, land beside the tree spot and cross sabers into a tree shape
+    const top = proj(tree.x, tree.y + tree.h + 0.35, tree.z);
+    if (T >= 0 && top) {
+      const drawn = [];
+      for (const h of heroes) {
+        if (T < h.delay) continue;
+        const st = heroState(h, T), q = proj(st.x, st.y, st.z);
+        if (!q) continue;
+        const dir = -h.side, k = (0.25 + 0.75 * st.e) * 1.35, s = q.s * k;
+        if (st.e < 1) for (let j = 1; j <= 6; j++) {                 // flight trail
+          const b = heroState(h, T - j * 0.06), qb = proj(b.x, b.y + 1.6, b.z);
+          if (qb) sprite(G[h.glow], qb.x, qb.y, s * (1.6 - j * 0.2), 0.35 * (1 - j / 7));
+        }
+        const ig = clamp((T - LAND) / 0.4, 0, 1);
+        if (ig > 0) {
+          const hx = q.x + dir * 0.75 * s, hy = q.y - 1.6 * s;
+          const aFinal = Math.atan2(top.y - hy, top.x - hx), aInit = -Math.PI / 2 - dir * 0.5;
+          const ang = aInit + (aFinal - aInit) * ease((T - CROSS0) / (CLASH - CROSS0));
+          const len = (Math.hypot(top.x - hx, top.y - hy) + 1.3 * s) * ig;
+          saber(hx, hy, ang, len, s * 0.1 * (1 + 0.12 * Math.sin(now * 50 + h.side)), h.rgb);
+          ctx.globalCompositeOperation = 'source-over';              // hilt
+          ctx.strokeStyle = '#aeb6c8'; ctx.lineWidth = s * 0.16; ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+          ctx.beginPath(); ctx.moveTo(hx - Math.cos(ang) * s * 0.35, hy - Math.sin(ang) * s * 0.35); ctx.lineTo(hx + Math.cos(ang) * s * 0.2, hy + Math.sin(ang) * s * 0.2); ctx.stroke();
+          ctx.globalCompositeOperation = 'lighter';
+        }
+        drawn.push([h, q, dir, s, st.e]);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      for (const [h, q, dir, s, e] of drawn) {
+        ctx.save(); ctx.globalAlpha = 1;
+        ctx.translate(q.x, q.y); ctx.rotate(dir * (1 - e) * 0.7); ctx.scale(dir * s, s);
+        h.draw(); ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      if (T > CLASH) {                                               // clash at the crossing point
+        const k = 1 - clamp((T - CLASH) / 0.9, 0, 1);
+        sprite(G.white, top.x, top.y, f * 0.55 * k + top.s * 0.5, 0.35 + 0.65 * k);
+      }
+    }
+
+    // the station drops a star onto the tree
+    if (top && T >= STAR_AT) {
+      ctx.fillStyle = '#ffd84a';
+      if (T < STAR_LAND) {
+        const at = u => { const e = ease(u); return [dx + (top.x - dx) * e, dy + (top.y - dy) * e - Math.sin(Math.PI * e) * H * 0.1]; };
+        const u = (T - STAR_AT) / (STAR_LAND - STAR_AT), r = top.s * (0.25 + 0.4 * u);
+        for (let j = 9; j >= 1; j--) { const [x, y] = at(Math.max(0, u - j * 0.03)); sprite(G.gold, x, y, r * (2.4 - j * 0.2), 0.5 * (1 - j / 10)); }
+        const [x, y] = at(u);
+        sprite(G.gold, x, y, r * 3.2, 1); ctx.globalAlpha = 1; star5(x, y, r, now * 5);
+      } else {
+        const k = easeOut((T - STAR_LAND) / 0.8), r = top.s * 1.5 * (1 + 0.06 * Math.sin(now * 3));
+        sprite(G.gold, top.x, top.y, r * (1 + (1 - k) * 2.5), 1);
+        sprite(G.white, top.x, top.y, r * 0.45, 1);
+        ctx.globalAlpha = 0.8; ctx.strokeStyle = 'rgba(255,225,140,.9)'; ctx.lineWidth = Math.max(1, top.s * 0.05);
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 4 + (reduceMotion ? 0 : now * 0.15), len = r * (i % 2 ? 0.7 : 1.6);
+          ctx.beginPath(); ctx.moveTo(top.x - Math.cos(a) * len, top.y - Math.sin(a) * len); ctx.lineTo(top.x + Math.cos(a) * len, top.y + Math.sin(a) * len); ctx.stroke();
+        }
+        ctx.globalAlpha = 1; star5(top.x, top.y, top.s * 0.65, 0);
+        if (k < 1) sprite(G.white, top.x, top.y, Math.max(W, H) * 0.5 * (1 - k), (1 - k) * 0.6);
+      }
+    }
+
+    // space snow once the tree is lit
+    if (lit > 0) {
+      for (const s of snow) {
+        const y = ((s.y + now * s.v) % 1) * H, x = ((s.x + Math.sin(now * 0.4 + s.ph) * 0.01 + 1) % 1) * W;
+        sprite(G.white, x, y, s.s * 2.2, lit * 0.45);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
